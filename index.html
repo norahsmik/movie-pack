@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- The <head> holds settings the browser needs. Nothing here shows on the page. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Pack</title>
+
+  <!-- Two free fonts from Google Fonts. Both include Japanese characters:
+       "Dela Gothic One" = big, chunky display letters for titles, buttons and katakana
+       "DotGothic16"     = a pixel font, easy to read, for the smaller text -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&display=swap" rel="stylesheet">
+
+  <!-- All the colors, sizes and animations live in style.css -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== HEADER: the title at the top ===== -->
+  <header class="top">
+    <!-- ムービーパック = "movie pack" in katakana -->
+    <p class="kicker" lang="ja">ムービーパック</p>
+    <h1>Movie Pack</h1>
+    <p class="tagline">Can't decide what to watch? Open a pack.</p>
+  </header>
+
+  <!-- ===== STAGE: where the pack and the card appear =====
+       JavaScript adds classes to this box ("is-shaking", "is-open")
+       and style.css decides what each class looks like. -->
+  <main id="stage" class="stage">
+
+    <!-- The pack. It is two pieces: the strip at the top that tears off,
+         and the body of the pack underneath. -->
+    <div class="pack" aria-hidden="true">
+      <div class="pack-top"></div>
+      <div class="pack-body">
+        <!-- エイガ (eiga) = "movie". It's the big outlined word behind the name. -->
+        <div class="pack-kana" lang="ja">エイガ</div>
+        <div class="pack-name">MOVIE<br>PACK</div>
+        <div class="pack-note">Vol. 1 · Pop cinema series</div>
+        <!-- The starburst sticker. Its spiky shape comes from clip-path in style.css. -->
+        <div class="pack-sticker">2<br>CARDS</div>
+      </div>
+    </div>
+
+    <!-- The two cards. They start hidden and are filled in by app.js. -->
+    <div id="cards" class="cards" hidden>
+
+      <!-- Card 1: the poster card -->
+      <article class="card card--poster">
+        <!-- Top bar: katakana on the left, rarity tag on the right -->
+        <div class="card-bar">
+          <span class="bar-kana" lang="ja">ムービー</span>
+          <span id="card-rarity" class="bar-tag">RARE</span>
+        </div>
+        <!-- The art panel: a big outlined エイガ behind, the pixel poster in front -->
+        <div class="art">
+          <span class="art-kana" lang="ja" aria-hidden="true">エイガ</span>
+          <!-- A <canvas> is a drawing surface. app.js draws the pixelated poster here. -->
+          <canvas id="card-poster" class="poster" width="60" height="90"></canvas>
+        </div>
+        <!-- Bottom strip: year box and the title in chunky letters -->
+        <div class="card-strip">
+          <span id="card-year" class="strip-box">1999</span>
+          <h2 id="card-title" class="strip-title">Title</h2>
+        </div>
+      </article>
+
+      <!-- Card 2: the story card. あらすじ (arasuji) = "plot summary" -->
+      <article class="card card--info">
+        <div class="card-bar card-bar--blue">
+          <span class="bar-kana" lang="ja">あらすじ</span>
+          <span id="info-rating" class="bar-tag">★ 7.6</span>
+        </div>
+        <div class="info-body">
+          <h3 id="info-title" class="info-title">Title</h3>
+          <p id="card-summary" class="card-summary">Summary</p>
+        </div>
+        <div class="card-strip">
+          <span id="card-number" class="strip-box">No.001</span>
+          <span class="strip-title">Story</span>
+        </div>
+      </article>
+
+    </div>
+
+  </main>
+
+  <!-- ===== CONTROLS: the button and a little message line ===== -->
+  <div class="controls">
+    <!-- The two buttons sit side by side. "Mark as watched" stays hidden until a card is showing. -->
+    <div class="buttons">
+      <button id="open-button" class="pop-button" type="button">Open a pack</button>
+      <button id="watched-button" class="pop-button pop-button--teal" type="button" hidden>Watched it</button>
+    </div>
+    <!-- aria-live makes screen readers announce new messages here -->
+    <p id="status" class="status" aria-live="polite"></p>
+  </div>
+
+  <footer class="foot">
+    <p id="mode-note"></p>
+    <!-- TMDB's terms ask every site using their data to show their logo and this notice. -->
+    <a class="tmdb-link" href="https://www.themoviedb.org/" aria-label="The Movie Database (TMDB)">
+      <img src="tmdb-logo.svg" alt="TMDB logo" width="110" height="14">
+    </a>
+    <p>Movie info and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </footer>
+
+  <!-- Scripts go last so the page above exists before they run.
+       config.js = YOUR settings (sheet link, TMDB key)
+       app.js    = the logic that makes everything work -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
