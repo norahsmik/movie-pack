@@ -418,18 +418,28 @@ h1 {
     inset 0 4px 0 rgba(255, 255, 255, 0.35),     /* light top edge (bevel) */
     inset 0 -5px 0 rgba(0, 0, 0, 0.2),           /* darker bottom edge */
     0 7px 0 var(--ink),                          /* the solid base */
-    7px 12px 0 rgba(27, 21, 48, 0.35);           /* the hard shadow on the page */
+    3px 9px 0 rgba(27, 21, 48, 0.3);             /* the hard shadow on the page */
   cursor: pointer;
   transition: transform 0.08s, box-shadow 0.08s;
 }
 .pop-button:hover { filter: brightness(1.08); }
 .pop-button:active {
   transform: translateY(6px);
-  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.35), inset 0 -5px 0 rgba(0, 0, 0, 0.2), 0 1px 0 var(--ink), 3px 4px 0 rgba(27, 21, 48, 0.35);
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.35), inset 0 -5px 0 rgba(0, 0, 0, 0.2), 0 1px 0 var(--ink), 1px 3px 0 rgba(27, 21, 48, 0.3);
 }
 .pop-button:focus-visible { outline: 4px solid var(--cobalt); outline-offset: 6px; }
 .pop-button:disabled { opacity: 0.7; cursor: wait; }
 .pop-button--teal { background: var(--teal); }
+
+/* When a card is showing, both buttons get the same size so they look like a matched pair.
+   :has() means "a .buttons box that has a visible Watched button inside it". */
+.buttons:has(#watched-button:not([hidden])) .pop-button {
+  width: 184px;
+  font-size: 16px;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: center;
+}
 .pop-button[hidden] { display: none; }
 
 .status { min-height: 1.4em; margin: 18px 0 0; font-size: 16px; }
@@ -495,4 +505,5 @@ h1 {
   .card--info { margin-left: 2px; margin-top: 12px; }
   .buttons .pop-button { font-size: 15px; padding: 10px 16px 12px; }
   .controls .buttons { gap: 14px; }
+  .buttons:has(#watched-button:not([hidden])) .pop-button { width: calc((100vw - 46px) / 2); max-width: 170px; font-size: 14px; }
 }

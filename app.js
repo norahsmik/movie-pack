@@ -397,7 +397,7 @@ async function onButtonClick() {
     cards.hidden = false;
     stage.classList.add("is-open");
     packIsOpen = true;
-    button.textContent = "New pack";
+    button.textContent = "NEW PACK";
     currentMovie = movie;
     watchedButton.hidden = false;
     watchedButton.disabled = false;
