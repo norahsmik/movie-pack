@@ -51,6 +51,7 @@ const infoTitle = document.getElementById("info-title");
 const infoRating = document.getElementById("info-rating");
 const cardNumber = document.getElementById("card-number");
 const cardKana = document.getElementById("card-kana");
+const cardGenre = document.getElementById("card-genre");
 const cardRarity = document.getElementById("card-rarity");
 const posterCanvas = document.getElementById("card-poster");
 
@@ -230,6 +231,7 @@ async function getFilmDetails(movie) {
     rating: found.vote_average || 0,
     // TMDB gives only the end of the image address; we add the start.
     posterUrl: found.poster_path ? POSTER_START + found.poster_path : null,
+    genre: await firstGenre("movie", found),
   };
 }
 
@@ -244,6 +246,7 @@ async function getShowDetails(movie) {
     summary: show.overview || "No summary on TMDB.",
     rating: show.vote_average || 0,
     posterUrl: show.poster_path ? POSTER_START + show.poster_path : null,
+    genre: await firstGenre("tv", show),
   };
 
   // ...then, if the sheet named a season, swap in that season's poster, year and summary where TMDB has them.
@@ -260,6 +263,17 @@ async function getShowDetails(movie) {
     }
   }
   return details;
+}
+
+// TMDB search results list genres as numbers (27 = Horror). TMDB has a list that turns numbers into names.
+// We download each list once and keep it in "genreLists", so later cards don't have to ask again.
+const genreLists = {};
+async function firstGenre(kind, found) {
+  if (found.genres) return found.genres[0]?.name;            // lookups by TMDB ID already include names
+  const id = (found.genre_ids || [])[0];                      // the first genre TMDB lists
+  if (id === undefined) return undefined;
+  if (!genreLists[kind]) genreLists[kind] = (await askTMDB("/genre/" + kind + "/list")).genres;
+  return genreLists[kind].find(g => g.id === id)?.name;      // "?." means "if it exists"
 }
 
 function notFound(movie) {
@@ -380,6 +394,7 @@ function fillCard(details) {
   cardRarity.textContent = rarity;
   cardRarity.className = "bar-tag " + cls;
   cardKana.textContent = details.isTV ? "テレビ" : "ムービー";
+  cardGenre.textContent = details.genre || "Story";     // no genre on TMDB? fall back to "Story"
 
   // Turn the title into a number, so each movie always gets the same color and card number
   const titleNumber = [...details.title].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
