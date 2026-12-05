@@ -13,8 +13,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&display=swap" rel="stylesheet">
 
-  <!-- All the colors, sizes and animations live in style.css -->
-  <link rel="stylesheet" href="style.css">
+  <!-- All the colors, sizes and animations live in style.css.
+       The "?v=3" is a version number. Browsers keep old copies of files to load faster;
+       bumping this number (v=4, v=5...) after a change makes them fetch the new file. -->
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -110,7 +112,7 @@
   <!-- Scripts go last so the page above exists before they run.
        config.js = YOUR settings (sheet link, TMDB key)
        app.js    = the logic that makes everything work -->
-  <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
