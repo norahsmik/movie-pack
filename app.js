@@ -50,6 +50,7 @@ const cardSummary = document.getElementById("card-summary");
 const infoTitle = document.getElementById("info-title");
 const infoRating = document.getElementById("info-rating");
 const cardNumber = document.getElementById("card-number");
+const cardKana = document.getElementById("card-kana");
 const cardRarity = document.getElementById("card-rarity");
 const posterCanvas = document.getElementById("card-poster");
 
@@ -81,17 +82,22 @@ async function loadMovies() {
   const yearCol = headers.indexOf("year");
   const typeCol = headers.indexOf("type");
   const watchedCol = headers.indexOf(CONFIG.WATCHED_COLUMN.toLowerCase());
+  const idCol = headers.indexOf("tmdb id");             // optional: a column you can add for titles that won't match
 
   movies = rows.slice(1)                                // skip the header row
-    .map(row => ({
-      // cleanTitle gives back { title, year, sheetTitle }; "..." copies those three in here
-      ...cleanTitle((row[titleCol] || "").trim(), yearCol >= 0 ? (row[yearCol] || "").trim() : ""),
-      type: typeCol >= 0 ? (row[typeCol] || "").trim().toLowerCase() : "",
-      watched: watchedCol >= 0 ? (row[watchedCol] || "").trim().toLowerCase() : "",
-    }))
+    .map(row => {
+      const type = typeCol >= 0 ? (row[typeCol] || "").trim().toLowerCase() : "";
+      // cleanTitle gives back { title, year, sheetTitle, isTV, season }; "..." copies those in here
+      return {
+        ...cleanTitle((row[titleCol] || "").trim(), yearCol >= 0 ? (row[yearCol] || "").trim() : "", isTVType(type)),
+        type,
+        tmdbId: idCol >= 0 ? (row[idCol] || "").trim() : "",
+        watched: watchedCol >= 0 ? (row[watchedCol] || "").trim().toLowerCase() : "",
+      };
+    })
     .filter(m => m.sheetTitle !== "")                   // drop empty rows
-    .filter(m => m.type === "" || m.type === "movie" || m.type === "film")  // movies only, for now
-    .filter(m => !isWatched(m.watched));                // skip movies you've already seen
+    .filter(m => m.type === "" || m.type === "movie" || m.type === "film" || isTVType(m.type))  // movies and TV, not games
+    .filter(m => !isWatched(m.watched));                // skip things you've already seen
 
   if (movies.length === 0) throw new Error("empty");
   statusLine.textContent = "";
@@ -102,20 +108,42 @@ function isWatched(value) {
   return value === CONFIG.WATCHED_VALUE.toLowerCase();
 }
 
-// Your sheet has titles like "(3.Chucky Series) Child's Play 3 (1991)" or "Candyman (1-3)".
-// TMDB searches work best with just "Child's Play 3", so we tidy the title up:
+// Is this TYPE cell a TV show? ("TV SERIES", "TV", "Series", "Show"...)
+function isTVType(type) {
+  return /\b(tv|series|show)\b/.test(type);
+}
+
+// Your sheet has titles like "(3.Chucky Series) Child's Play 3 (1991)" or "The Last of Us Season 2".
+// TMDB searches work best with just "Child's Play 3" or "The Last of Us", so we tidy the title up:
+//   - a season at the end ("Season 2", "S2", "(Season 2)") is split off and remembered
 //   - a 4-digit year in brackets at the end becomes the year
 //   - other brackets at the start or end are removed
 // We keep the original as sheetTitle, so "Watched it" can find the right row later.
-function cleanTitle(sheetTitle, year) {
+function cleanTitle(sheetTitle, year, isTV) {
   let title = sheetTitle;
+  let season = null;
+
+  // Look for a season number at the end. "Season" can also be written out as a word ("Season Two").
+  // For rows marked TV we also accept the short forms "S2" and "Series 2".
+  const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const seasonPattern = isTV
+    ? /[\s,:(-]*\b(?:season|series|s)\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\)?\s*$/i
+    : /[\s,:(-]*\bseason\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\)?\s*$/i;
+  const seasonMatch = title.match(seasonPattern);
+  if (seasonMatch) {
+    const n = seasonMatch[1].toLowerCase();
+    season = words[n] || parseInt(n, 10);
+    title = title.slice(0, seasonMatch.index);      // keep everything before "Season 2"
+    isTV = true;                                     // a title with a season is a show, even if TYPE is blank
+  }
+
   const yearMatch = title.match(/\((\d{4})\)\s*$/);   // "(1991)" at the very end
   if (yearMatch && !year) year = yearMatch[1];
   title = title
     .replace(/^\([^)]*\)\s*/, "")          // remove "(...)" at the start
     .replace(/\s*\([^)]*\)\s*$/, "")      // remove "(...)" at the end
     .trim();
-  return { title: title || sheetTitle, year, sheetTitle };
+  return { title: title || sheetTitle, year, sheetTitle, isTV: !!isTV, season };
 }
 
 // A small CSV reader. CSV = "comma-separated values": one line per row, commas between cells.
@@ -151,36 +179,91 @@ function pickRandomMovie() {
 }
 
 
-// ---------- 5. Look the movie up on TMDB ----------
+// ---------- 5. Look it up on TMDB ----------
 // Returns { title, year, summary, rating, posterUrl }.
+const TMDB = "https://api.themoviedb.org/3";
+const POSTER_START = "https://image.tmdb.org/t/p/w185";   // w185 = 185px wide, plenty for pixel art
+
+// Ask TMDB for something and return its answer as an object.
+// "path" is the part after /3, like "/search/movie". "params" are extra settings like { query: "Alien" }.
+async function askTMDB(path, params = {}) {
+  const query = new URLSearchParams({ api_key: CONFIG.TMDB_API_KEY, ...params });   // builds "?api_key=...&query=..."
+  const response = await fetch(TMDB + path + "?" + query);
+  if (!response.ok) throw new Error("tmdb");
+  return response.json();                         // TMDB answers in JSON, a format JavaScript reads directly
+}
+
+// Search for a title. If nothing comes back, try again with a shorter title:
+// first without anything after a colon ("Leprechaun 4: In Space" -> "Leprechaun 4"),
+// then without the year. Returns the best match, or undefined.
+async function searchTMDB(kind, title, year) {
+  const yearKey = kind === "tv" ? "first_air_date_year" : "year";
+  const attempts = [[title, year]];
+  if (title.includes(":")) attempts.push([title.split(":")[0].trim(), year]);
+  if (year) attempts.push([title, ""]);
+  for (const [query, y] of attempts) {
+    const params = { query };
+    if (y) params[yearKey] = y;
+    const data = await askTMDB("/search/" + kind, params);
+    if (data.results.length > 0) return data.results[0];   // the best match is first
+  }
+}
+
 async function getMovieDetails(movie) {
   // Sample movies already have everything, and without a key we can't ask TMDB.
   if (!CONFIG.TMDB_API_KEY) {
     return { title: movie.title, year: movie.year, summary: movie.summary || "No summary yet. Add a TMDB key in config.js to fetch one.", rating: movie.rating || 0, posterUrl: null };
   }
+  const details = movie.isTV ? await getShowDetails(movie) : await getFilmDetails(movie);
+  details.isTV = movie.isTV;                     // so the card can say テレビ (TV) instead of ムービー (movie)
+  return details;
+}
 
-  // Build the search address. encodeURIComponent makes titles with spaces or symbols safe for a web address.
-  let url = "https://api.themoviedb.org/3/search/movie"
-    + "?api_key=" + CONFIG.TMDB_API_KEY
-    + "&query=" + encodeURIComponent(movie.title);
-  if (movie.year) url += "&year=" + movie.year;   // the year helps pick the right one (e.g. remakes)
-
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("tmdb");
-  const data = await response.json();             // TMDB answers in JSON, a format JavaScript reads directly
-  const found = data.results[0];                  // the best match is first
-
-  if (!found) {
-    return { title: movie.title, year: movie.year, summary: "Couldn't find this one on TMDB. Check the spelling in your sheet.", rating: 0, posterUrl: null };
-  }
+async function getFilmDetails(movie) {
+  // A "TMDB ID" in the sheet skips the search and goes straight to that movie
+  const found = movie.tmdbId ? await askTMDB("/movie/" + movie.tmdbId) : await searchTMDB("movie", movie.title, movie.year);
+  if (!found) return notFound(movie);
   return {
     title: found.title,
     year: (found.release_date || "").slice(0, 4),  // "1993-06-11" -> "1993"
     summary: found.overview || "No summary on TMDB.",
     rating: found.vote_average || 0,
-    // TMDB gives only the end of the image address; we add the start. w185 = 185px wide, plenty for pixel art.
-    posterUrl: found.poster_path ? "https://image.tmdb.org/t/p/w185" + found.poster_path : null,
+    // TMDB gives only the end of the image address; we add the start.
+    posterUrl: found.poster_path ? POSTER_START + found.poster_path : null,
   };
+}
+
+async function getShowDetails(movie) {
+  const show = movie.tmdbId ? await askTMDB("/tv/" + movie.tmdbId) : await searchTMDB("tv", movie.title, movie.year);
+  if (!show) return notFound(movie);
+
+  // Start with the show's own info...
+  const details = {
+    title: show.name,                               // TV shows have "name" where movies have "title"
+    year: (show.first_air_date || "").slice(0, 4),
+    summary: show.overview || "No summary on TMDB.",
+    rating: show.vote_average || 0,
+    posterUrl: show.poster_path ? POSTER_START + show.poster_path : null,
+  };
+
+  // ...then, if the sheet named a season, swap in that season's poster, year and summary where TMDB has them.
+  if (movie.season) {
+    details.title = show.name + ": Season " + movie.season;
+    try {
+      const season = await askTMDB("/tv/" + show.id + "/season/" + movie.season);
+      if (season.air_date) details.year = season.air_date.slice(0, 4);
+      if (season.overview) details.summary = season.overview;
+      if (season.vote_average) details.rating = season.vote_average;
+      if (season.poster_path) details.posterUrl = POSTER_START + season.poster_path;
+    } catch (e) {
+      // That season isn't on TMDB (yet). Keep the show's info.
+    }
+  }
+  return details;
+}
+
+function notFound(movie) {
+  return { title: movie.title, year: movie.year, summary: "Couldn't find this one on TMDB. Check the spelling in your sheet, or add its number in a TMDB ID column.", rating: 0, posterUrl: null };
 }
 
 
@@ -296,6 +379,7 @@ function fillCard(details) {
   else if (details.rating >= 7) { rarity = "RARE"; cls = "rare"; }
   cardRarity.textContent = rarity;
   cardRarity.className = "bar-tag " + cls;
+  cardKana.textContent = details.isTV ? "テレビ" : "ムービー";
 
   // Turn the title into a number, so each movie always gets the same color and card number
   const titleNumber = [...details.title].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);

@@ -25,7 +25,7 @@ Click a pack, it tears open, and out comes a pixel-art card with a random movie 
 
 Already done: your Watchlist tab's link is in `config.js`. For reference, here's what the site expects:
 
-1. A header row with a **TITLE** column. **TYPE** is optional: only `MOVIE` (or blank) rows are used for now, so TV series and games stay out. **STATUS** rows that say `Completed` are skipped.
+1. A header row with a **TITLE** column. **TYPE** is optional: `MOVIE`, `TV SERIES` and blank rows are used; games are skipped. A season at the end of a title (`Season 2`, `(Season 2)`, `S2`) is split off, so the site finds the show and shows that season's poster and summary. If a title still won't match, add a **TMDB ID** column and paste in the number from the title's TMDB web address. **STATUS** rows that say `Completed` are skipped.
    Titles like `(3.Chucky Series) Child's Play 3 (1991)` are fine: the site searches TMDB for `Child's Play 3` from 1991.
 2. In Google Sheets: **File → Share → Publish to web**.
 3. Pick the tab with your list, choose **Comma-separated values (.csv)**, and click **Publish**.
