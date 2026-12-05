@@ -59,7 +59,12 @@ body {
 }
 
 /* ---------- 2. Header ---------- */
-.top { text-align: center; }
+.top {
+  text-align: center;
+  /* margin-top: auto here, plus margin-top: auto on the footer, splits the empty space
+     evenly above and below the content, so it sits in the middle of tall screens */
+  margin-top: auto;
+}
 
 .kicker {
   display: inline-block;
@@ -99,7 +104,7 @@ h1 {
   position: relative;
   width: 100%;
   max-width: 560px;
-  min-height: 350px;
+  min-height: 380px;           /* tall enough for the cards too, so nothing jumps when the pack opens */
   margin: 28px 0 14px;
   display: grid;
   place-items: center;          /* centers the pack and the cards */
