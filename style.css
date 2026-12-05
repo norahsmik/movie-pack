@@ -446,6 +446,11 @@ h1 {
 /* The TMDB logo: small, and smaller than our own title, as TMDB's guidelines ask */
 .tmdb-link { display: inline-block; margin: 8px 0 4px; }
 .tmdb-link img { display: block; width: 110px; height: auto; }
+/* The TMDB notice: smaller text so it fits on one line on wider screens */
+.foot .tmdb-notice { font-size: 12px; max-width: none; }
+@media (min-width: 760px) {
+  .foot .tmdb-notice { white-space: nowrap; }   /* nowrap = never break onto a second line */
+}
 
 /* ---------- 8. Animations ----------
    @keyframes describes the steps of an animation. */

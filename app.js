@@ -361,7 +361,7 @@ async function onButtonClick() {
     watchedButton.hidden = true;
     statusLine.textContent = "";
     packIsOpen = false;
-    button.textContent = "Open a pack";
+    button.textContent = "OPEN A PACK";
     return;
   }
 
