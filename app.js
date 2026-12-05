@@ -43,7 +43,6 @@ const stage = document.getElementById("stage");
 const button = document.getElementById("open-button");
 const watchedButton = document.getElementById("watched-button");
 const statusLine = document.getElementById("status");
-const modeNote = document.getElementById("mode-note");
 const cards = document.getElementById("cards");
 const cardTitle = document.getElementById("card-title");
 const cardYear = document.getElementById("card-year");
@@ -67,7 +66,6 @@ async function loadMovies() {
   // No sheet link yet? Use the samples.
   if (!CONFIG.SHEET_CSV_URL) {
     movies = [...SAMPLE_MOVIES];   // [...x] makes a copy
-    modeNote.textContent = "Demo mode: showing sample movies. Add your sheet link and TMDB key in config.js.";
     return;
   }
 
@@ -96,7 +94,6 @@ async function loadMovies() {
     .filter(m => !isWatched(m.watched));                // skip movies you've already seen
 
   if (movies.length === 0) throw new Error("empty");
-  modeNote.textContent = `Your list: ${movies.length} movies you haven't watched yet.`;
   statusLine.textContent = "";
 }
 
