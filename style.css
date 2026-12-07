@@ -186,10 +186,11 @@ h1 {
 
 .pack-note {
   position: relative;
-  font-size: 13px;
+  top: 7px;                             /* nudged down, away from "PACK" */
+  font-size: 11px;
   color: var(--cream);
   background: var(--ink);
-  padding: 2px 8px;
+  padding: 5px 9px;                     /* room above and below the text */
 }
 
 /* The spiky starburst sticker. clip-path cuts the star shape out of a square. */
