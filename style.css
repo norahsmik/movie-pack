@@ -129,7 +129,6 @@ h1 {
   position: absolute;
   left: 0;
   width: 100%;
-  border-left: var(--line) solid var(--ink);
   border-right: var(--line) solid var(--ink);
 }
 
